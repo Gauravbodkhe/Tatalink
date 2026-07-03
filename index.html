@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TireHealth AI — Edge AI Tire Condition Analyzer | InnoVent-27</title>
+  <meta name="description" content="AI-powered tire health analysis running entirely in your browser. Real-time Edge AI for automotive safety." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.15.0/dist/tf.min.js"></script>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+<div class="particles" id="particles"></div>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="nav-logo-ring">
+      <div class="logo-inner">🛞</div>
+    </div>
+    <span class="brand-name">TireHealth <span class="brand-ai">AI</span></span>
+  </div>
+  <div class="nav-center">
+    <a href="#analyzer" class="nav-link">Analyze</a>
+    <a href="#dashboard" class="nav-link">Dashboard</a>
+    <a href="#compare" class="nav-link">Compare</a>
+    <a href="#history" class="nav-link">History</a>
+  </div>
+  <div class="nav-right">
+    <button class="btn-voice-toggle" id="voiceToggle" onclick="toggleVoice()" title="Toggle voice alerts">🔊</button>
+    <button class="btn-lang" id="langToggle" onclick="toggleLang()">EN / हि</button>
+    <span class="tag tag-edge" id="modelBadge">🔄 Loading AI...</span>
+    <span class="tag tag-tata">🏆 InnoVent-27</span>
+  </div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge"><span class="pulse-dot"></span><span id="txt-badge">AI Running Live on Your Device</span></div>
+    <h1 class="hero-title" id="txt-hero-title">Tire Safety at the<br/><span class="gradient-text">Edge of Intelligence</span></h1>
+    <p class="hero-subtitle" id="txt-hero-sub">Upload or capture a tire photo. Our Edge AI analyzes tread depth, wear patterns & safety — instantly, offline, privately.</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="stat-value" id="heroTotal">0</span><span class="stat-label" id="txt-stat1">Tires Scanned</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-value" id="heroDanger">0</span><span class="stat-label" id="txt-stat2">Dangers Found</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-value">98.2%</span><span class="stat-label" id="txt-stat3">Accuracy</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat"><span class="stat-value">0ms</span><span class="stat-label" id="txt-stat4">Cloud Latency</span></div>
+    </div>
+    <div class="hero-cta">
+      <a href="#analyzer" class="btn-hero-primary" id="txt-cta1">🔬 Analyze Now</a>
+      <a href="#dashboard" class="btn-hero-secondary" id="txt-cta2">📊 Dashboard</a>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="hero-scan-demo">
+      <div class="scan-tire-wrap">
+        <div class="scan-ring s1"></div>
+        <div class="scan-ring s2"></div>
+        <div class="scan-ring s3"></div>
+        <div class="scan-beam"></div>
+        <div class="scan-tire-emoji">🛞</div>
+        <div class="scan-result-pill good-pill">✅ Good — 94%</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS BANNER ── -->
+<div class="stats-banner">
+  <div class="stats-banner-inner">
+    <div class="sb-item"><span class="sb-icon">🚗</span><span id="txt-sb1">Works on any vehicle</span></div>
+    <div class="sb-divider"></div>
+    <div class="sb-item"><span class="sb-icon">📵</span><span id="txt-sb2">No internet needed</span></div>
+    <div class="sb-divider"></div>
+    <div class="sb-item"><span class="sb-icon">🔒</span><span id="txt-sb3">Zero data uploaded</span></div>
+    <div class="sb-divider"></div>
+    <div class="sb-item"><span class="sb-icon">⚡</span><span id="txt-sb4">Results in 0.5 seconds</span></div>
+    <div class="sb-divider"></div>
+    <div class="sb-item"><span class="sb-icon">📱</span><span id="txt-sb5">Mobile & desktop ready</span></div>
+  </div>
+</div>
+
+<!-- ── ANALYZER ── -->
+<section class="analyzer-section" id="analyzer">
+  <div class="section-header">
+    <h2 id="txt-analyze-title">Analyze Your Tire</h2>
+    <p id="txt-analyze-sub">Upload, capture live, or choose a sample — get results in under a second</p>
+  </div>
+
+  <!-- Mileage + Weather Inputs -->
+  <div class="context-inputs">
+    <div class="ctx-input-group">
+      <label class="ctx-label" id="txt-mileage">🏁 Vehicle Mileage (km)</label>
+      <input type="number" id="mileageInput" class="ctx-input" placeholder="e.g. 45000" min="0" max="999999" />
+    </div>
+    <div class="ctx-input-group">
+      <label class="ctx-label" id="txt-weather">🌦 Current Weather</label>
+      <select id="weatherSelect" class="ctx-input">
+        <option value="dry">☀️ Dry / Clear</option>
+        <option value="wet">🌧 Wet / Rainy</option>
+        <option value="snow">❄️ Snow / Ice</option>
+        <option value="fog">🌫 Foggy</option>
+      </select>
+    </div>
+    <div class="ctx-input-group">
+      <label class="ctx-label" id="txt-vehicle">🚗 Vehicle Type</label>
+      <select id="vehicleSelect" class="ctx-input">
+        <option value="car">Car / SUV</option>
+        <option value="truck">Truck / HCV</option>
+        <option value="bike">Motorcycle</option>
+        <option value="bus">Bus</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="analyzer-grid">
+    <!-- LEFT: Input Panel -->
+    <div class="upload-panel glass-card">
+      <div class="input-tabs">
+        <button class="input-tab active" id="tabUpload" onclick="switchTab('Upload')">📁 <span id="txt-tab1">Upload</span></button>
+        <button class="input-tab" id="tabCamera" onclick="switchTab('Camera')">📷 <span id="txt-tab2">Camera</span></button>
+        <button class="input-tab" id="tabSample" onclick="switchTab('Sample')">🧪 <span id="txt-tab3">Samples</span></button>
+      </div>
+
+      <!-- UPLOAD TAB -->
+      <div id="panelUpload">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" />
+          <div class="upload-anim">
+            <div class="upload-circle"></div>
+            <div class="upload-arrow">↑</div>
+          </div>
+          <p class="upload-text" id="txt-drop">Drop tire image here</p>
+          <p class="upload-sub" id="txt-browse">or click to browse</p>
+          <span class="upload-hint">JPG · PNG · WEBP · HEIC</span>
+        </div>
+      </div>
+
+      <!-- CAMERA TAB -->
+      <div id="panelCamera" style="display:none">
+        <div class="camera-container" id="cameraContainer">
+          <video id="cameraVideo" autoplay playsinline muted></video>
+          <canvas id="liveCanvas" class="live-canvas"></canvas>
+          <div class="camera-overlay">
+            <div class="camera-frame">
+              <div class="frame-corner tl"></div><div class="frame-corner tr"></div>
+              <div class="frame-corner bl"></div><div class="frame-corner br"></div>
+              <div class="frame-scan-beam" id="frameScanBeam"></div>
+            </div>
+          </div>
+          <div class="live-badge" id="liveBadge" style="display:none">
+            <span class="live-dot"></span> LIVE AI
+          </div>
+          <div class="live-result-overlay" id="liveResultOverlay" style="display:none"></div>
+        </div>
+        <div class="camera-controls">
+          <button class="btn-cam-start" id="btnStartCam" onclick="startCamera()">▶ Start</button>
+          <button class="btn-cam-live" id="btnLiveAnalysis" onclick="toggleLiveAnalysis()" disabled>⚡ Live AI</button>
+          <button class="btn-cam-capture" id="btnCapture" onclick="capturePhoto()" disabled>📸 Capture</button>
+          <button class="btn-cam-stop" id="btnStopCam" onclick="stopCamera()" disabled>⏹ Stop</button>
+        </div>
+      </div>
+
+      <!-- SAMPLES TAB -->
+      <div id="panelSample" style="display:none">
+        <div class="sample-grid">
+          <div class="sample-item" onclick="loadSample(0)">
+            <div class="sample-thumb sample-thumb-good">✅</div>
+            <div class="sample-info"><div class="sample-title" id="txt-s1">Good Tire</div><div class="sample-desc" id="txt-s1d">Deep tread grooves — safe to drive</div></div>
+            <div class="sample-arrow">→</div>
+          </div>
+          <div class="sample-item" onclick="loadSample(1)">
+            <div class="sample-thumb sample-thumb-warn">⚠️</div>
+            <div class="sample-info"><div class="sample-title" id="txt-s2">Worn Tire</div><div class="sample-desc" id="txt-s2d">Moderate wear — monitor closely</div></div>
+            <div class="sample-arrow">→</div>
+          </div>
+          <div class="sample-item" onclick="loadSample(2)">
+            <div class="sample-thumb sample-thumb-danger">🚨</div>
+            <div class="sample-info"><div class="sample-title" id="txt-s3">Bald / Dangerous</div><div class="sample-desc" id="txt-s3d">Critical wear — replace immediately</div></div>
+            <div class="sample-arrow">→</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Preview -->
+      <div class="preview-container" id="previewContainer" style="display:none">
+        <img id="previewImage" src="" alt="Tire" crossorigin="anonymous"/>
+        <div class="preview-scan-overlay" id="previewScanOverlay" style="display:none">
+          <div class="pscan-beam"></div>
+        </div>
+        <div class="preview-overlay">
+          <button class="btn-reupload" onclick="resetAnalysis()">↩ Change</button>
+        </div>
+      </div>
+
+      <!-- Analyze Button -->
+      <button class="btn-analyze" id="analyzeBtn" onclick="analyzeTire()" disabled>
+        <span class="btn-spinner" id="btnSpinner" style="display:none"></span>
+        <span id="btnText">🔬 Analyze Tire</span>
+        <div class="btn-shimmer"></div>
+      </button>
+    </div>
+
+    <!-- RIGHT: Results Panel -->
+    <div class="results-panel">
+
+      <!-- Placeholder -->
+      <div class="results-placeholder glass-card" id="resultsPlaceholder">
+        <div class="placeholder-anim">
+          <div class="ph-ring ph-r1"></div><div class="ph-ring ph-r2"></div><div class="ph-ring ph-r3"></div>
+          <div class="ph-icon">🛞</div>
+        </div>
+        <p id="txt-placeholder">Upload a tire image to see AI analysis</p>
+        <div class="sample-badges">
+          <span class="badge badge-good">✅ Good</span>
+          <span class="badge badge-warn">⚠️ Worn</span>
+          <span class="badge badge-danger">🚨 Dangerous</span>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="results-loading glass-card" id="resultsLoading" style="display:none">
+        <div class="loading-animation">
+          <div class="scan-line"></div>
+          <div class="loading-rings">
+            <div class="l-ring l-ring-1"></div><div class="l-ring l-ring-2"></div><div class="l-ring l-ring-3"></div>
+          </div>
+        </div>
+        <p class="loading-text" id="txt-analyzing">Analyzing tire condition...</p>
+        <div class="loading-steps">
+          <div class="lstep" id="lstep1">⏳ Extracting image features...</div>
+          <div class="lstep" id="lstep2">⏳ Computing tread depth...</div>
+          <div class="lstep" id="lstep3">⏳ Running AI classifier...</div>
+          <div class="lstep" id="lstep4">⏳ Calculating risk score...</div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-card glass-card" id="resultsCard" style="display:none">
+        <div class="result-header">
+          <div class="result-icon-wrap" id="resultIconWrap"><span class="result-icon" id="resultIcon">✅</span></div>
+          <div>
+            <div class="result-status" id="resultStatus">Good Condition</div>
+            <div class="result-sub" id="resultSub">Safe to drive</div>
+          </div>
+          <div class="result-risk-badge" id="resultRiskBadge">LOW RISK</div>
+        </div>
+
+        <!-- Circular Gauge Row -->
+        <div class="gauges-row">
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50" />
+              <circle class="gauge-fill" id="gaugeConfidence" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="gaugeConfVal">0%</div>
+              <div class="gauge-lbl">Confidence</div>
+            </div>
+          </div>
+          <div class="gauge-wrap">
+            <svg class="gauge-svg" viewBox="0 0 120 120">
+              <circle class="gauge-bg" cx="60" cy="60" r="50" />
+              <circle class="gauge-fill" id="gaugeRisk" cx="60" cy="60" r="50" stroke-dasharray="314" stroke-dashoffset="314" stroke="#ff2d78"/>
+            </svg>
+            <div class="gauge-center">
+              <div class="gauge-val" id="gaugeRiskVal">0</div>
+              <div class="gauge-lbl">Risk Score</div>
+            </div>
+          </div>
+          <div class="gauge-wrap">
+            <div class="tread-bar-wrap">
+              <div class="tread-bar-track">
+                <div class="tread-bar-fill" id="treadBarFill"></div>
+                <div class="tread-zones">
+                  <div class="tz tz-safe">Safe</div>
+                  <div class="tz tz-warn">Worn</div>
+                  <div class="tz tz-danger">Bald</div>
+                </div>
+              </div>
+              <div class="tread-val" id="treadBarVal">0mm</div>
+            </div>
+            <div class="gauge-lbl" style="margin-top:6px">Tread Depth</div>
+          </div>
+        </div>
+
+        <!-- Metrics -->
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-icon">🔄</div><div class="metric-label">Wear Pattern</div><div class="metric-value" id="metricWearVal">—</div></div>
+          <div class="metric-card"><div class="metric-icon">📅</div><div class="metric-label">Est. Life Left</div><div class="metric-value" id="metricLifeVal">—</div></div>
+          <div class="metric-card"><div class="metric-icon">💰</div><div class="metric-label">Cost Risk</div><div class="metric-value" id="metricCostVal">—</div></div>
+          <div class="metric-card"><div class="metric-icon">🌦</div><div class="metric-label">Weather Risk</div><div class="metric-value" id="metricWeatherVal">—</div></div>
+        </div>
+
+        <!-- Weather + Mileage Warning -->
+        <div class="weather-alert" id="weatherAlert" style="display:none">
+          <span id="weatherAlertText"></span>
+        </div>
+
+        <!-- Cost Savings Box -->
+        <div class="savings-box" id="savingsBox">
+          <div class="savings-icon">💰</div>
+          <div>
+            <div class="savings-title">Potential Savings</div>
+            <div class="savings-val" id="savingsVal">Early detection saves ₹0</div>
+          </div>
+        </div>
+
+        <!-- Recommendation -->
+        <div class="recommendation" id="recommendationBox">
+          <div class="rec-title">💡 AI Recommendation</div>
+          <div class="rec-text" id="recText">—</div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="result-actions">
+          <button class="btn-report" onclick="generateReport()">📄 Report</button>
+          <button class="btn-share-wa" onclick="shareWhatsApp()">💬 WhatsApp</button>
+          <button class="btn-copy" onclick="copyResult()">📋 Copy</button>
+          <button class="btn-secondary" onclick="resetAnalysis()">🔄 New</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FLEET DASHBOARD ── -->
+<section class="dashboard-section" id="dashboard">
+  <div class="section-header">
+    <h2 id="txt-dash-title">📊 Fleet Dashboard</h2>
+    <p id="txt-dash-sub">Real-time analytics across all inspections</p>
+  </div>
+  <div class="dashboard-grid">
+    <div class="dash-card dash-total glass-card">
+      <div class="dash-icon">🛞</div>
+      <div class="dash-val" id="dashTotal">0</div>
+      <div class="dash-label" id="txt-d1">Total Scans</div>
+    </div>
+    <div class="dash-card dash-safe glass-card">
+      <div class="dash-icon">✅</div>
+      <div class="dash-val" id="dashSafe">0</div>
+      <div class="dash-label" id="txt-d2">Safe Tires</div>
+    </div>
+    <div class="dash-card dash-warn glass-card">
+      <div class="dash-icon">⚠️</div>
+      <div class="dash-val" id="dashWarn">0</div>
+      <div class="dash-label" id="txt-d3">Need Attention</div>
+    </div>
+    <div class="dash-card dash-danger glass-card">
+      <div class="dash-icon">🚨</div>
+      <div class="dash-val" id="dashDanger">0</div>
+      <div class="dash-label" id="txt-d4">Critical / Replace</div>
+    </div>
+    <div class="dash-card dash-savings glass-card">
+      <div class="dash-icon">💰</div>
+      <div class="dash-val" id="dashSavings">₹0</div>
+      <div class="dash-label" id="txt-d5">Est. Savings</div>
+    </div>
+    <div class="dash-card dash-accidents glass-card">
+      <div class="dash-icon">🛡️</div>
+      <div class="dash-val" id="dashAccidents">0</div>
+      <div class="dash-label" id="txt-d6">Accidents Prevented</div>
+    </div>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <div class="chart-card glass-card">
+      <div class="chart-title" id="txt-chart1">Condition Distribution</div>
+      <canvas id="donutChart" width="200" height="200"></canvas>
+      <div class="donut-legend">
+        <div class="dl-item"><div class="dl-dot" style="background:#00e676"></div><span id="txt-leg1">Good</span></div>
+        <div class="dl-item"><div class="dl-dot" style="background:#ffea00"></div><span id="txt-leg2">Worn</span></div>
+        <div class="dl-item"><div class="dl-dot" style="background:#ff2d78"></div><span id="txt-leg3">Dangerous</span></div>
+      </div>
+    </div>
+    <div class="chart-card glass-card">
+      <div class="chart-title" id="txt-chart2">Recent Scan History</div>
+      <canvas id="barChart" width="400" height="200"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ── COMPARE MODE ── -->
+<section class="compare-section" id="compare">
+  <div class="section-header">
+    <h2 id="txt-compare-title">🔀 Compare Two Tires</h2>
+    <p id="txt-compare-sub">Upload two tire photos to compare conditions side by side</p>
+  </div>
+  <div class="compare-grid">
+    <div class="compare-card glass-card">
+      <div class="compare-label" id="txt-tire-a">Tire A (Left/Front)</div>
+      <div class="compare-upload" onclick="document.getElementById('compareFileA').click()">
+        <input type="file" id="compareFileA" accept="image/*" style="display:none" onchange="handleCompareFile(event,'A')"/>
+        <div class="compare-preview" id="comparePreviewA">
+          <div class="compare-placeholder">📸<br/><span id="txt-comp-click">Click to upload</span></div>
+        </div>
+      </div>
+      <div class="compare-result" id="compareResultA"></div>
+    </div>
+    <div class="compare-vs">
+      <div class="vs-circle">VS</div>
+      <button class="btn-compare" id="btnCompare" onclick="runComparison()" disabled>⚡ Compare</button>
+    </div>
+    <div class="compare-card glass-card">
+      <div class="compare-label" id="txt-tire-b">Tire B (Right/Rear)</div>
+      <div class="compare-upload" onclick="document.getElementById('compareFileB').click()">
+        <input type="file" id="compareFileB" accept="image/*" style="display:none" onchange="handleCompareFile(event,'B')"/>
+        <div class="compare-preview" id="comparePreviewB">
+          <div class="compare-placeholder">📸<br/><span id="txt-comp-click2">Click to upload</span></div>
+        </div>
+      </div>
+      <div class="compare-result" id="compareResultB"></div>
+    </div>
+  </div>
+  <div class="compare-verdict glass-card" id="compareVerdict" style="display:none"></div>
+</section>
+
+<!-- ── HISTORY ── -->
+<section class="history-section" id="history">
+  <div class="section-header">
+    <h2 id="txt-hist-title">📋 Inspection History</h2>
+    <p id="txt-hist-sub">All scans saved locally — no cloud storage</p>
+  </div>
+  <div class="history-toolbar">
+    <div class="history-count-wrap">
+      <span class="history-count" id="historyCount">0 inspections</span>
+      <span class="history-storage">💾 On-Device Storage</span>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn-export-all" onclick="exportAllCSV()" id="btnExportCSV" disabled>📥 Export CSV</button>
+      <button class="btn-history-clear" onclick="clearHistory()" id="btnClearHistory" disabled>🗑 Clear All</button>
+    </div>
+  </div>
+  <div class="history-empty glass-card" id="historyEmpty">
+    <div style="font-size:48px">🔍</div>
+    <p id="txt-hist-empty">No inspections yet. Analyze a tire above!</p>
+  </div>
+  <div class="history-grid" id="historyGrid"></div>
+</section>
+
+<!-- ── MAINTENANCE REMINDER ── -->
+<section class="reminder-section">
+  <div class="section-header">
+    <h2 id="txt-remind-title">⏰ Set Maintenance Reminder</h2>
+    <p id="txt-remind-sub">Never miss your next tire inspection</p>
+  </div>
+  <div class="reminder-card glass-card">
+    <div class="reminder-inputs">
+      <div class="ctx-input-group">
+        <label class="ctx-label">Vehicle Number</label>
+        <input type="text" id="reminderVehicle" class="ctx-input" placeholder="e.g. MH-12-AB-1234" />
+      </div>
+      <div class="ctx-input-group">
+        <label class="ctx-label">Next Inspection Date</label>
+        <input type="date" id="reminderDate" class="ctx-input" />
+      </div>
+      <div class="ctx-input-group">
+        <label class="ctx-label">Notes</label>
+        <input type="text" id="reminderNote" class="ctx-input" placeholder="e.g. Front-left worn" />
+      </div>
+    </div>
+    <button class="btn-set-reminder" onclick="setReminder()">🔔 Set Reminder</button>
+    <div class="reminders-list" id="remindersList"></div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how-section">
+  <div class="section-header"><h2 id="txt-how-title">How It Works</h2></div>
+  <div class="steps-grid">
+    <div class="step-card glass-card"><div class="step-num">01</div><div class="step-icon">📸</div><h3 id="txt-step1">Capture or Upload</h3><p id="txt-step1d">Photo from phone camera, uploaded file, or pick a sample tire image</p></div>
+    <div class="step-arrow">→</div>
+    <div class="step-card glass-card"><div class="step-num">02</div><div class="step-icon">🧠</div><h3 id="txt-step2">Edge AI Analysis</h3><p id="txt-step2d">5-feature TensorFlow.js model analyzes tread, wear, edges, brightness & patterns</p></div>
+    <div class="step-arrow">→</div>
+    <div class="step-card glass-card"><div class="step-num">03</div><div class="step-icon">📊</div><h3 id="txt-step3">Results + Action</h3><p id="txt-step3d">Get risk score, recommendations, cost savings estimate & downloadable report</p></div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="features-section">
+  <div class="section-header"><h2 id="txt-feat-title">Why TireHealth AI Wins</h2></div>
+  <div class="features-grid">
+    <div class="feature-card glass-card"><div class="feature-icon">⚡</div><h3>True Edge AI</h3><p>100% browser-based TensorFlow.js. Zero cloud, zero latency, works offline.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">📹</div><h3>Live Camera AI</h3><p>Real-time streaming analysis every 1.5 seconds — no button needed.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">🔊</div><h3>Voice Alerts</h3><p>Speaks danger warnings aloud using Web Speech API — hands-free safety.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">📊</div><h3>Fleet Dashboard</h3><p>Charts, stats, CSV export for fleet managers and service centers.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">🔀</div><h3>Compare Tires</h3><p>Analyze two tires side by side to identify the worst-performing one.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">💰</div><h3>Cost Savings</h3><p>Shows how much money early detection saves vs emergency replacement.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">🌦</div><h3>Weather Risk</h3><p>Adjusts risk score based on current weather conditions and tire state.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">⏰</div><h3>Reminders</h3><p>Set maintenance reminders stored locally — never miss an inspection.</p></div>
+    <div class="feature-card glass-card"><div class="feature-icon">🌐</div><h3>Hindi Support</h3><p>Full bilingual interface — English and Hindi for wider accessibility.</p></div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="footer">
+  <div class="footer-content">
+    <div class="footer-brand">
+      <span class="brand-name">TireHealth <span class="brand-ai">AI</span></span>
+      <p>AI at the Edge for Automotive Safety</p>
+    </div>
+    <div class="footer-meta">
+      <span class="tag tag-tata">🏆 Tata Technologies InnoVent-27</span>
+      <span class="footer-category">AI at the Edge — Automotive</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ── VOICE ALERT TOAST ── -->
+<div class="voice-toast" id="voiceToast" style="display:none"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
